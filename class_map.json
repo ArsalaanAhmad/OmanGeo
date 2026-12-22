@@ -11,7 +11,7 @@
     "2": {
       "name": "Listwaenite",
       "full_name": "Listwaenite",
-      "description": "Carbonated mantle peridotite (rare; carbon-mineralization target)",
+      "description": "Carbonated mantle peridotite (rare; one outcrop)",
       "source_unit": "Listwaenite"
     },
     "3": {
@@ -29,7 +29,7 @@
     "5": {
       "name": "Huqf",
       "full_name": "Huqf Supergroup",
-      "description": "Proterozoic-Cambrian basement sedimentary/volcanic rocks",
+      "description": "Proterozoic-Cambrian rocks exposed in the mountain windows",
       "source_unit": "Huqf"
     },
     "6": {

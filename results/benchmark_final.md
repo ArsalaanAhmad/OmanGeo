@@ -1,6 +1,6 @@
 # Final benchmark results (Colab, 2026-12-21)
 
-Setup: 60 epochs, batch 8, ce_dice loss, balanced sampler, 8x TTA at prediction.
+Setup: 60 epochs, batch 8, ce_dice loss, balanced sampler, no test-time augmentation.
 - Fixed split: best epoch chosen on val, 3 seeds (0, 1, 2).
 - Spatial CV: 5 folds, 1 seed, final epoch (no val set).
 - Std is the population std (ddof = 0).

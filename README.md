@@ -1,181 +1,275 @@
-# OmanGeo
+# OmanGeo: Sentinel-2 geological unit segmentation in the Hajar Mountains, Oman
 
-**A Sentinel-2 benchmark for geological unit segmentation in the Hajar Mountains, Oman.**
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
+[![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey.svg)](DATA_LICENSE.md)
+[![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-OmanGeo-yellow.svg)](https://huggingface.co/datasets/ArsalaanAhmad/OmanGeo)
 
-OmanGeo maps six geological units (Ophiolite, Listwaenite, Hajar Supergroup, Hawasina, Huqf Supergroup, Alluvium) across the Hajar Mountains around the Samail ophiolite. It covers two Sentinel-2 L2A tiles (T40QEL, T40QFL; 6 bands at 10 m, ~23,000 km²), with labels rasterised from the Oman national geological map. It comes with a leakage-controlled fixed split, spatial 5-fold cross-validation, an evaluation script and baselines.
+**OmanGeo** is a benchmark for mapping geological units from satellite imagery. It covers about 23,000 km² of the Hajar Mountains around the Samail ophiolite in northern Oman. Every 10 m pixel of two Sentinel-2 tiles is labelled with one of six map units, rasterised from the Oman national geological map. The release provides ready-to-train chips, a leakage-controlled train/val/test split, spatial 5-fold cross-validation, an evaluation script, and four baselines.
 
-- **Data**: Hugging Face (link coming soon). Licence: CC BY 4.0 ([DATA_LICENSE.md](DATA_LICENSE.md)).
-- **Code**: this repository. Licence: MIT ([LICENSE](LICENSE)).
-- **Results**: [results/](results/) and the summary below.
+![OmanGeo overview](docs/figures/overview.jpg)
 
-### Baseline results (mIoU on the test sets)
-| Model | Fixed split (3 seeds) | Spatial 5-fold CV |
+## Contents
+- [At a glance](#at-a-glance)
+- [Download](#download)
+- [Quick start](#quick-start)
+- [Data description](#data-description)
+- [Splits](#splits)
+- [Evaluation protocol](#evaluation-protocol)
+- [Baselines and results](#baselines-and-results)
+- [Reproducing everything](#reproducing-everything)
+- [Limitations](#limitations)
+- [FAQ](#faq)
+- [Citation](#citation)
+- [Licence and attribution](#licence-and-attribution)
+
+## At a glance
+| | |
+|---|---|
+| Task | Semantic segmentation, 6 classes plus ignore |
+| Imagery | Sentinel-2 L2A, 2025-08-29, tiles T40QEL and T40QFL |
+| Bands | B02, B03, B04, B08 (10 m) and B11, B12 (20 m resampled to 10 m) |
+| Area | ~23,000 km² (2 × 10980 × 10980 px, 9.8 km overlap), ~216 M labelled px |
+| Labels | Oman national geological map (Ministry of Agriculture, Fisheries Wealth and Water Resources), via the UN Geoportal |
+| Chips | 512 × 512 px GeoTIFF, georeferenced (EPSG:32640) |
+| Fixed split | train 591 · val 66 · test 186 · probe 2 chips |
+| Cross-validation | 5 spatial folds, 802 chips |
+| Primary metric | mIoU over the classes present, strict; a boundary-tolerant score is reported alongside |
+| Best baseline | ~0.62 mIoU (fixed test), ~0.66 mIoU (CV) |
+
+## Download
+The data is hosted on Hugging Face: **[huggingface.co/datasets/ArsalaanAhmad/OmanGeo](https://huggingface.co/datasets/ArsalaanAhmad/OmanGeo)** (~5 GB).
+
+```bash
+git clone https://github.com/ArsalaanAhmad/OmanGeo.git
+cd OmanGeo
+pip install -U huggingface_hub
+huggingface-cli download ArsalaanAhmad/OmanGeo --repo-type dataset --local-dir .
+```
+Downloading into the repository root puts every file where the scripts expect it. Fetch only what you need with `--include`, for example `--include "dataset/*"` for the fixed split only (~1.7 GB).
+
+| Path | Content | Size |
 |---|---|---|
-| Random Forest (per pixel) | 0.280 | 0.297 ± 0.027 |
-| U-Net (ResNet-34) | 0.614 ± 0.011 | 0.657 ± 0.065 |
-| DeepLabV3+ (ResNet-50) | 0.613 ± 0.026 | 0.649 ± 0.049 |
-| SegFormer (MiT-B2) | 0.623 ± 0.029 | 0.659 ± 0.042 |
+| `dataset/` | Fixed split: `train/ val/ test/ probe/`, each with `images/` and `masks/`; `chip_index.csv`, `norm_stats.json`, `split_layout.json`, `split_stats.csv` | ~1.7 GB |
+| `dataset_cv/` | CV chips: `images/`, `masks/`; `chip_index.csv` (fold of each chip), `fold_stats.csv`, `cv_layout.json` | ~1.6 GB |
+| `QEL_HighRes_Image.tif`, `QFL_HighRes_Image.tif` | Full tiles, 6 bands, uint16 | ~1.4 GB each |
+| `QEL_HighRes_Mask.tif`, `QFL_HighRes_Mask.tif` | Full-tile labels, uint8 | a few MB each |
 
-Spatial context more than doubles accuracy over per-pixel classification. The three deep models are statistically tied: their differences are smaller than the spread across seeds and folds. Full per-class tables are in [results/benchmark_final.md](results/benchmark_final.md).
+Use the chips to benchmark. Use the full tiles if you need different chip sizes or your own splits; `make_splits.py` and `make_cv_folds.py` regenerate the released chips exactly.
 
-## Source data
-| | QEL | QFL |
-|---|---|---|
-| Image | 6 bands, uint16, 10980×10980, 10 m, EPSG:32640 | same |
-| Mask | 1 band, float32 → stored as uint8 in chips, 0 = nodata | same |
-| x-extent (m) | 499980 – 609780 | 600000 – 709800 |
-| Mask nodata | 0.42% | 11.86% (excluded units + sea) |
+## Quick start
+```python
+import json, numpy as np, rasterio
 
-- **The tiles overlap**: QEL cols 10002–10979 and QFL cols 0–977 (978 px, 9.78 km) cover the same ground. Where both are labelled, the masks agree 100%. Every split covers this strip exactly once.
-- Pixels with mask nodata contain **real imagery** (never all-zero), so they are unlabelled, not empty. Use `ignore_index=0`.
+stats = json.load(open("dataset/norm_stats.json"))            # train-only mean/std, DN units
+mean, std = (np.array(stats[k], "float32")[:, None, None] for k in ("mean", "std"))
 
-### Provenance
-**Imagery**: Sentinel-2A Level-2A (bottom-of-atmosphere reflectance), acquired 2025-08-29 06:43:21 UTC, processing baseline N0511, relative orbit R120, MGRS tiles **T40QEL** and **T40QFL**. Downloaded from the Copernicus Browser on 2026-08-15.
-- Band order (checked against the SAFE files): **B02, B03, B04, B08** (10 m, copied unchanged), then **B11, B12** (20 m, resampled to 10 m; closest to bilinear, exact method not recorded). Stacked in QGIS 3.44 on the native 10980×10980 tile grid.
-- Values are digital numbers (DN) with the baseline-04.00 offset still in them: **reflectance = (DN − 1000) / 10000**.
-- Clouds (from the L2A scene classification): 0.6% thin cirrus on QEL, ~0% on QFL. No cloud masking was applied.
+with rasterio.open("dataset/train/images/QEL_r00000_c00000.tif") as src:
+    img = src.read().astype("float32")                          # (6, 512, 512): B02 B03 B04 B08 B11 B12
+with rasterio.open("dataset/train/masks/QEL_r00000_c00000.tif") as src:
+    mask = src.read(1)                                          # (512, 512): 0 = ignore, 1..6 = classes
 
-**Labels**: UN Geoportal item "Geology_Oman" (data source: Ministry of Agriculture, Fisheries Wealth and Water Resources, Oman), https://geoportal.un.org/arcgis/home/item.html?id=5ea4cd010fca49f0b5a68c828eba7597. A polygon layer with 26 units in the `geology` field, accessed 2026-08-16. Map scale is not stated by the provider. The layer was exported to EPSG:4326, reprojected to EPSG:32640 and rasterised in QGIS onto the Sentinel-2 grid with the default pixel-centre rule (not all-touched). Re-rasterising the source reproduces the masks at 99.94–99.95%. Permission to redistribute the derived labels was obtained from the provider.
+x = (img - mean) / std                                          # network input
+y = mask.astype("int64") - 1                                    # 0..5 for training; -1 = ignore
+reflectance = (img - 1000) / 10000                              # if you need physical units
+```
+`benchmark/common.py` has a ready-made PyTorch `ChipDataset`. It applies the normalisation, maps ignore to 255, and adds rotation/flip augmentation. To list the chips of a split, read `dataset/chip_index.csv`, or `dataset_cv/chip_index.csv` for CV.
 
-**Attribution**: "Labels derived from geological map data provided by the Ministry of Agriculture, Fisheries Wealth and Water Resources, Oman. Contains modified Copernicus Sentinel data 2025."
+![Sample chips](docs/figures/sample_chips.jpg)
 
-## Classes (`class_map.json`)
-| ID | Unit | Description | % of valid px (both tiles, overlap once) |
+## Data description
+### Imagery
+| Band | Sentinel-2 band | Wavelength (nm) | Native resolution |
 |---|---|---|---|
-| 1 | Ophiolite (Samail) | Obducted oceanic crust & mantle peridotite | ~28.6 |
-| 2 | Listwaenite | Carbonated mantle peridotite (rare class) | 0.03 (61,563 px, one outcrop) |
-| 3 | Hajar Supergroup | Platform carbonates / limestone | ~18 |
-| 4 | Hawasina | Deep-marine sedimentary & volcanic nappes | ~12 |
-| 5 | Huqf Supergroup | Proterozoic–Cambrian basement rocks | ~6.4 |
-| 6 | Alluvium | Quaternary wadi gravel, sand, basin deposits | ~35 |
+| 1 | B02 blue | 490 | 10 m |
+| 2 | B03 green | 560 | 10 m |
+| 3 | B04 red | 665 | 10 m |
+| 4 | B08 NIR | 842 | 10 m |
+| 5 | B11 SWIR-1 | 1610 | 20 m → 10 m |
+| 6 | B12 SWIR-2 | 2190 | 20 m → 10 m |
 
-Each class is one unit of the source map, matched by name: Ophiolite, Listwaenite, "Hajar Super Group", "Hawasinah", Huqf, Alluvium.
+- **Product**: Sentinel-2A Level-2A (bottom-of-atmosphere reflectance), acquired 2025-08-29 06:43 UTC, processing baseline N0511, relative orbit R120, from the Copernicus Browser.
+- **Values**: uint16 digital numbers that still include the L2A offset. **Reflectance = (DN − 1000) / 10000.**
+- **Clouds**: 0.6% thin cirrus on QEL, ~0% on QFL; no cloud masking applied. QFL's north-east corner is sea, labelled ignore.
+- **Grid**: the native MGRS tile grid, EPSG:32640 (UTM 40N). The tiles overlap by 978 columns (QEL cols 10002–10979 = QFL cols 0–977), and the labels agree 100% there. Global column = QEL column, or QFL column + 10002.
 
-**Excluded units (set to 0 = ignore).** Of the 26 units in the source layer, these six are kept. The remaining units present in the study area are ignored, together with areas without map coverage (mainly sea in QFL's north-east):
+### Classes
+| ID | Class | Map unit | Description | Share of labelled px | Colour |
+|---|---|---|---|---|---|
+| 0 | *ignore* | other units, sea | not scored | — | `#d9d9d9` |
+| 1 | Ophiolite | Ophiolite | Samail ophiolite: obducted oceanic crust and mantle peridotite | ~28.6% | `#1b7837` |
+| 2 | Listwaenite | Listwaenite | Carbonated mantle peridotite (rare; one outcrop) | 0.03% | `#e6550d` |
+| 3 | Hajar | Hajar Super Group | Shelf carbonates (limestone, dolomite) | ~18% | `#3182bd` |
+| 4 | Hawasina | Hawasinah | Deep-marine sedimentary and volcanic nappes | ~12% | `#9e5fb0` |
+| 5 | Huqf | Huqf | Proterozoic–Cambrian rocks exposed in the mountain windows | ~6.4% | `#8c510a` |
+| 6 | Alluvium | Alluvium | Quaternary wadi gravels, sands and basin fill | ~35% | `#f2e394` |
 
-| Excluded unit | km² in QEL | km² in QFL |
-|---|---|---|
-| Hadhramaut Group (Paleogene cover) | 1.6 | 705.0 |
-| Fars | 40.9 | – |
-| Samail Nappe | – | 49.6 |
-| Aruma | – | 31.6 |
-| Tertiary | – | 13.3 |
-| Shatan | – | 5.0 |
-| Dune Sand | – | 4.4 |
+Each class corresponds to exactly one unit of the source map (`class_map.json`). Map units outside these six are set to **0 = ignore**, along with sea and unmapped areas. These units are Hadhramaut Group (705 km², mostly in QFL), Fars, Samail Nappe, Aruma, Tertiary, Shatan and Dune Sand. Ignore pixels contain real imagery: they are unlabelled, not empty.
 
-Full per-tile and per-half breakdown: `sanity_report.txt` (from `python sanity_check.py`).
-Classes 3 (Hajar) and 5 (Huqf) occur almost only in the northern halves, so a top/bottom split cannot be used.
+### Labels
+- **Source**: the "Geology_Oman" polygon layer on the [UN Geoportal](https://geoportal.un.org/arcgis/home/item.html?id=5ea4cd010fca49f0b5a68c828eba7597). Data source: Ministry of Agriculture, Fisheries Wealth and Water Resources, Oman. Field `geology`, 26 units, accessed 2026-08-16.
+- **Rasterisation**: the layer was reprojected to EPSG:32640 and burned onto each tile's 10 m grid with the pixel-centre rule (not all-touched). `build_labels.py` reproduces the released masks at 99.94–99.95% of pixels, either from the live service or from a local export.
+- **Nature of the labels**: these are geological map units, not spectral land cover. Boundaries are only as precise as the source map (scale not stated), and a unit can contain several rock types. Hence the boundary-tolerant metric.
 
-## 1. Fixed split (`python make_splits.py` → `dataset/`)
-![layout](docs/figures/split_layout.png)
+### Chips and files
+- **Chips**: 512 × 512 GeoTIFFs, deflate-compressed. Images are 6 × uint16; masks are uint8 with nodata 0. The name gives the source tile and pixel offset: `QFL_r01536_c01774.tif` = QFL, row 1536, column 1774. Chips with more than 50% ignore are skipped.
+- **`chip_index.csv`**: one row per chip: split (or fold), file, tile, tile and global offsets, and per-class pixel counts. Use it for class-balanced sampling.
+- **`norm_stats.json`**: per-band mean and std in DN, computed on train chips only. Use the same statistics for CV.
+- **`split_layout.json` / `cv_layout.json`**: the exact chip windows; `split_stats.csv` / `fold_stats.csv`: class shares per split or fold.
 
-| Split | Area | Chips | Valid px | Share |
+## Splits
+Geological units span tens of kilometres, so random chip splits leak spatially correlated pixels between train and test and inflate scores. OmanGeo uses **spatially separated regions with 256 px (2.56 km) buffers**: every chip in one split is at least 256 px from every chip in any other split. The overlap strip between the tiles appears only once.
+
+### Fixed split (`dataset/`)
+![Fixed split](docs/figures/split_layout.png)
+
+| Split | Region | Chips | Labelled px | Use |
 |---|---|---|---|---|
-| train | QEL + QFL cols 978–5361 | 591 | 136.6M | 69.1% |
-| val | 7 stratified 3×3-chip blocks inside the train area | 66 | 16.8M | 8.5% |
-| test | QFL cols 5618–10979 | 186 | 43.7M | 22.1% |
-| probe | 2 chips at the lower-right end of the Listwaenite outcrop | 2 | 0.5M | 0.3% |
+| train | QEL + QFL cols 978–5361 | 591 | 136.6 M | training |
+| val | 7 class-stratified 3 × 3-chip blocks inside the train region | 66 | 16.8 M | model selection only |
+| test | QFL cols 5618–10979 (east of a 256 px dead zone) | 186 | 43.7 M | **report this** |
+| probe | 2 chips on the Listwaenite outcrop | 2 | 0.5 M | Listwaenite only (absent from test) |
 
-- **Buffers**: every chip in one split is at least 256 px (2.56 km) from every chip in any other split. QFL cols 5362–5617 form a dead zone between train and test that no chip touches.
-- **Chips**: 512×512 GeoTIFFs. Images are uint16 (6 bands); masks are uint8 with nodata 0. Both are deflate-compressed and georeferenced. Chips with more than 50% nodata are skipped. File names give the source tile and pixel offset: `QFL_r01536_c01774.tif`.
-- **Edge chips**: the 512 grid leaves the last 228 rows (and 242 east columns) uncovered, so one extra row (and column, in test) of chips sits flush with the tile edge. In train they simply overlap the row before. In val, test and probe, pixels already covered by an earlier chip are set to 0 (ignore), so each labelled pixel is scored once. Checked: labelled px in the chips equal unique labelled px for every eval split.
-- **Shifted train chips**: 104 train chips that fell in a buffer were moved 256 px away from it instead of being dropped, so some train chips overlap each other. This happens only within train, so nothing leaks across splits.
-- `dataset/chip_index.csv` lists each chip's split, source tile, offsets and **per-class pixel counts**. Use them to oversample Listwaenite: only 5 train chips contain it, 0.021% of train pixels.
-- `dataset/norm_stats.json`: per-band mean and std from **train only**.
-
-### Class mix per split (% of valid px)
 | Split | Ophiolite | Listwaenite | Hajar | Hawasina | Huqf | Alluvium |
 |---|---|---|---|---|---|---|
-| train | 28.26 | 0.021 | 15.41 | 14.84 | 5.46 | 36.02 |
-| val | 30.57 | 0 | 15.73 | 12.85 | 5.01 | 35.84 |
-| test | 24.83 | 0 | 26.99 | 5.49 | 9.04 | 33.65 |
-| probe | 41.36 | 4.09 | 9.16 | 2.72 | 0 | 42.66 |
+| train | 28.3% | 0.02% | 15.4% | 14.8% | 5.5% | 36.0% |
+| val | 30.6% | 0 | 15.7% | 12.9% | 5.0% | 35.8% |
+| test | 24.8% | 0 | 27.0% | 5.5% | 9.0% | 33.7% |
+| probe | 41.4% | 4.1% | 9.2% | 2.7% | 0 | 42.7% |
 
-Listwaenite: 29,352 px (48%) are in train and 21,445 (35%) in probe. The remaining 17% fall in the buffer around probe and are used by no split.
+### Spatial 5-fold cross-validation (`dataset_cv/`)
+![CV folds](docs/figures/cv_layout.png)
 
-## 2. Spatial 5-fold cross-validation (`python make_cv_folds.py` → `dataset_cv/`)
-![cv](docs/figures/cv_layout.png)
+Five north–south strips (global columns below) separated by 256 px gaps. Fold *k* tests on strip *k* and trains on the other four. Each strip spans the full latitude range, and the fold 2/3 boundary splits the Listwaenite outcrop.
 
-Five vertical strips with 256-px gaps between them. The chips are written once; fold *k* tests on strip *k* and trains on the other four. Every strip spans the full north–south range, so each one contains all five main classes. The fold 2/3 boundary cuts the Listwaenite outcrop, so each of those two folds can be tested on class 2 with the other part of the outcrop in train.
+| Fold | Global cols | Chips | Ophiolite | Listwaenite | Hajar | Hawasina | Huqf | Alluvium |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0–4095 | 176 | 15.5% | 0 | 17.7% | 26.5% | 3.6% | 36.8% |
+| 1 | 4352–8447 | 176 | 16.7% | 0 | 23.3% | 10.9% | 7.1% | 42.1% |
+| 2 | 8704–11775 | 132 | 45.9% | 0.07% | 9.9% | 6.7% | 1.1% | 36.3% |
+| 3 | 12032–16639 | 198 | 42.1% | 0.06% | 11.8% | 6.9% | 12.1% | 27.1% |
+| 4 | 16896–20479 | 120 | 23.1% | 0 | 30.1% | 5.9% | 6.4% | 34.6% |
 
-| Fold | Global cols | Chips | Valid px | Ophiolite | Listwaenite | Hajar | Hawasina | Huqf | Alluvium |
-|---|---|---|---|---|---|---|---|---|---|
-| 0 | 0–4095 | 176 | 44.8M | 15.49 | 0 | 17.70 | 26.45 | 3.57 | 36.80 |
-| 1 | 4352–8447 | 176 | 44.9M | 16.65 | 0 | 23.34 | 10.89 | 7.07 | 42.05 |
-| 2 | 8704–11775 | 132 | 33.4M | 45.91 | 0.07 (24,141 px) | 9.86 | 6.74 | 1.10 | 36.31 |
-| 3 | 12032–16639 | 198 | 50.4M | 42.08 | 0.06 (31,651 px) | 11.82 | 6.85 | 12.05 | 27.14 |
-| 4 | 16896–20479 | 120 | 28.3M | 23.05 | 0 | 30.06 | 5.89 | 6.41 | 34.59 |
+CV folds have no validation set. Fix the epoch count and hyperparameters on the fixed split, train every fold with that schedule, and report mean ± std over folds.
 
-Global col = QEL col, or QFL col + 10002. Folds have no val set: choose the epoch count and hyperparameters on the fixed split's val, then train every fold with that same schedule. Report the mean ± std over the 5 folds.
-
-## 3. Evaluation (`evaluate.py`)
-```
-python evaluate.py --split test  --pred-dir preds/test --boundary-px 10 --out results/test.json
+## Evaluation protocol
+Score with `evaluate.py`, so that results are comparable:
+```bash
+python evaluate.py --split test  --pred-dir preds/test  --boundary-px 10 --out test.json
 python evaluate.py --split probe --pred-dir preds/probe
-python evaluate.py --cv-fold 3   --pred-dir preds/cv3 --exclude 2      # leave Listwaenite out of the averages
+python evaluate.py --cv-fold 3   --pred-dir preds/cv3   --boundary-px 10
 ```
-Predictions are one `.tif` or `.npy` per chip, with the same name as the chip. Chips are pasted back onto the global map, so overlapping pixels count once. The script reports OA, per-class IoU/precision/recall/F1, and macro mIoU/F1 over every class present in the evaluated chips. Listwaenite has no pixels in the fixed test split, so it drops out there automatically. `--exclude` leaves chosen classes out of the averages. `--boundary-px r` adds a score that ignores pixels within *r* px of a class boundary, to allow for map-label imprecision.
-Checked: masks used as predictions score 1.0. A 5-px shift scores mIoU 0.955 strict and 0.989 with `--boundary-px 10`.
+- **Predictions**: one `.tif` or `.npy` per chip, same file name as the chip, values 1–6.
+- **Mosaicking**: chips are pasted back onto the global grid, so each labelled pixel counts once (edge chips overlap).
+- **Metrics**: overall accuracy (OA), per-class IoU / precision / recall / F1, and macro mIoU and F1 over **the classes present** in the evaluated region. Listwaenite is absent from the fixed test set, so it drops out there automatically.
+- **Boundary-tolerant score** (`--boundary-px 10`): also reports metrics ignoring pixels within 10 px (100 m) of a label boundary, to separate model errors from map-boundary imprecision. Report it **next to**, not instead of, the strict score.
 
-## 4. Benchmark (`benchmark/`)
-Run everything from the repository root. A GPU is needed for the deep models; see the Colab section.
+**Report**: strict test mIoU (mean ± std over ≥ 3 seeds) and per-class IoU; CV mIoU (mean ± std over the 5 folds); probe Listwaenite IoU separately. Select models on `val` only, never on test.
 
-| Model | Config | Parameters |
-|---|---|---|
-| Random Forest, per pixel: 6 bands + 5 band ratios, no spatial context | `rf_baseline.py` | – |
-| U-Net, ResNet-34 encoder | `configs/unet_r34.yaml` | 24.4M |
-| DeepLabV3+, ResNet-50 encoder | `configs/deeplabv3plus_r50.yaml` | 26.7M |
-| SegFormer, MiT-B2 encoder | `configs/segformer_b2.yaml` | 24.7M |
+## Baselines and results
+| Model | Encoder | Params | Input |
+|---|---|---|---|
+| Random Forest | per-pixel, 6 bands + 5 band ratios | – | single pixel |
+| U-Net | ResNet-34 (ImageNet) | 24.4 M | 512 × 512 chip |
+| DeepLabV3+ | ResNet-50 (ImageNet) | 26.7 M | 512 × 512 chip |
+| SegFormer | MiT-B2 (ImageNet) | 24.7 M | 512 × 512 chip |
 
-The deep models start from ImageNet weights; segmentation-models-pytorch adapts the first convolution to 6 bands. Shared settings: 60 epochs, batch 8, AdamW with warm-up and cosine decay, cross-entropy + Dice loss, 90° rotations and flips for augmentation, and rare-class oversampling (chips are drawn with weights by class rarity, using `chip_index.csv`). Inputs are z-scored with `dataset/norm_stats.json`.
+Deep models share one recipe: 60 epochs, batch 8, AdamW with warm-up and cosine decay, cross-entropy + Dice loss, rotation/flip augmentation, and class-balanced chip sampling. Predictions use no test-time augmentation (`predict.py --tta` adds 8× flip/rotation TTA). Fixed-split runs keep the best-val epoch; CV runs use the final epoch.
 
+### Fixed split, test set (mean ± std over 3 seeds; Random Forest 1 seed)
+| Model | OA | **mIoU** | mIoU (10 px tol.) | Ophiolite | Hajar | Hawasina | Huqf | Alluvium |
+|---|---|---|---|---|---|---|---|---|
+| Random Forest | 0.452 | **0.280** | 0.288 | 0.597 | 0.296 | 0.111 | 0.224 | 0.174 |
+| U-Net R34 | 0.798 ± 0.006 | **0.614 ± 0.011** | 0.665 ± 0.012 | 0.790 | 0.650 | 0.436 | 0.475 | 0.718 |
+| DeepLabV3+ R50 | 0.795 ± 0.017 | **0.613 ± 0.026** | 0.664 ± 0.028 | 0.757 | 0.712 | 0.372 | 0.550 | 0.672 |
+| SegFormer-B2 | 0.805 ± 0.019 | **0.623 ± 0.029** | 0.674 ± 0.033 | 0.791 | 0.713 | 0.417 | 0.492 | 0.702 |
+
+### Spatial 5-fold CV (mean ± std over folds)
+| Model | OA | **mIoU** | mIoU (10 px tol.) | Ophiolite | Listwaenite* | Hajar | Hawasina | Huqf | Alluvium |
+|---|---|---|---|---|---|---|---|---|---|
+| Random Forest | 0.512 ± 0.065 | **0.297 ± 0.027** | 0.309 ± 0.027 | 0.590 | 0.016 | 0.377 | 0.324 | 0.133 | 0.170 |
+| U-Net R34 | 0.858 ± 0.017 | **0.657 ± 0.065** | 0.715 ± 0.058 | 0.827 | 0.000 | 0.802 | 0.577 | 0.575 | 0.740 |
+| DeepLabV3+ R50 | 0.853 ± 0.015 | **0.649 ± 0.049** | 0.706 ± 0.043 | 0.823 | 0.042 | 0.794 | 0.563 | 0.550 | 0.734 |
+| SegFormer-B2 | 0.853 ± 0.018 | **0.659 ± 0.042** | 0.712 ± 0.038 | 0.822 | 0.152 | 0.808 | 0.543 | 0.572 | 0.735 |
+
+\* Listwaenite is present only in folds 2 and 3; its value is the mean of those two folds. Probe-set Listwaenite IoU: Random Forest 0.258, SegFormer 0.285 ± 0.210, U-Net 0.000, DeepLabV3+ 0.000.
+
+**Takeaways**
+- Spatial context more than doubles accuracy over per-pixel classification.
+- The three deep architectures are **statistically tied**: their differences (≈ 0.01 mIoU) are smaller than the seed-to-seed and fold-to-fold spread.
+- **Region difficulty dominates**: the same model scores 0.57–0.77 mIoU depending on the fold.
+- Hawasina and Huqf are the hardest common classes. **Listwaenite is essentially unsolved**, an open challenge for rare-class methods.
+
+Every run is listed in [`results/all_runs.csv`](results/all_runs.csv); more detail is in [`results/benchmark_final.md`](results/benchmark_final.md).
+
+## Reproducing everything
+```bash
+pip install -r requirements.txt        # install the PyTorch build for your GPU first: https://pytorch.org
 ```
-python benchmark/train.py   --config benchmark/configs/unet_r34.yaml --target fixed --seed 0   # or --target cv0..cv4
-python benchmark/predict.py --run runs/unet_r34/fixed/seed0 --split test     # writes preds/ + metrics_test.json
+**Train, predict and score one model:**
+```bash
+python benchmark/train.py   --config benchmark/configs/unet_r34.yaml --target fixed --seed 0   # or --target cv0 … cv4
+python benchmark/predict.py --run runs/unet_r34/fixed/seed0 --split test                      # preds + metrics_test.json
 python benchmark/rf_baseline.py --target fixed --seed 0
-bash   benchmark/run_benchmark.sh        # all models x (fixed: 3 seeds, CV: 5 folds x 1 seed); re-runnable
-python benchmark/summarize.py            # results/all_runs.csv, fixed_test.csv, cv.csv
 ```
-- **Fixed split**: the best epoch is chosen by val mIoU (`best.pt`). Report test mean ± std over seeds. The probe set is reported separately.
-- **CV folds** have no val set: they train for the same fixed schedule and use the final epoch (`last.pt`). Report mean ± std over folds.
-- Every epoch writes `last.pt`, and re-running the same command resumes from it.
-
-### Running on Google Colab
-1. `python make_colab_bundle.py` creates `colab_bundle/` with `code.zip`, `dataset.zip` and `dataset_cv.zip` (~3.4 GB).
-2. Upload that folder to Google Drive as `MyDrive/oman_geology/` (or edit `BUNDLE` in the notebook).
-3. Open `notebooks/colab_benchmark.ipynb` in Colab with a GPU runtime and run the cells. It unpacks to the Colab machine's local disk and writes runs to Drive, so a disconnect costs at most one epoch.
-
-## 5. Rebuilding the labels (`build_labels.py`)
+**The full benchmark** (all models × 3 seeds on the fixed split + 5 CV folds; re-runnable, resumes after interruptions):
+```bash
+bash benchmark/run_benchmark.sh
+python benchmark/summarize.py          # -> results/*.csv
 ```
-python build_labels.py --from-service --compare          # download the UN layer and rasterise it
-python build_labels.py --vector Geology_Oman.shp --compare
+About 13 GPU-hours on a T4, or 6–7 on an L4. No GPU? Use [`notebooks/colab_benchmark.ipynb`](notebooks/colab_benchmark.ipynb): run `python make_colab_bundle.py`, upload `colab_bundle/` to Google Drive and follow the notebook. Runs are saved to Drive and resume after disconnects.
+
+**Rebuild the data from scratch** (needs the full tiles):
+```bash
+python build_labels.py --from-service --compare   # re-rasterise the labels from the UN Geoportal layer
+python sanity_check.py                            # -> sanity_report.txt
+python make_splits.py                             # -> dataset/
+python make_cv_folds.py                           # -> dataset_cv/
+python docs/make_readme_figures.py                # README figures
 ```
-Rasterises the six `source_unit`s from `class_map.json` onto each tile's grid (pixel-centre rule) and writes `*_HighRes_Mask_rebuilt.tif`; it never overwrites the originals. Both routes reproduce the released masks at 99.94% (QEL) and 99.95% (QFL) of pixels.
+All steps are deterministic (fixed seeds).
 
-## Limitations (state these in the paper)
-1. **Listwaenite is a rare class from a single outcrop** (0.03% of pixels). Its scores come only from the probe set and CV folds 2/3, which test unseen parts of an outcrop the model has partly seen. Treat them as indicative.
-2. **Map-derived labels.** Class boundaries are only as precise as the source map, whose scale is not stated, and units are defined by stratigraphy and tectonics, so one unit can contain several rock types. Report boundary-tolerant scores next to the strict ones.
-3. **Spatial autocorrelation.** The 256-px (2.56 km) buffers prevent shared or touching chips but cannot remove correlation, because units extend much further.
-4. **Train and test differ.** The fixed test region has more Hajar (27% vs 15%) and less Hawasina (5% vs 15%) than train. Report per-class metrics.
-5. **Scope.** Two adjacent tiles (~210 × 110 km) from one acquisition date. Generalization beyond this part of the Oman mountains is untested.
+## Limitations
+1. **Two adjacent tiles, one date.** The test regions are spatially disjoint from training but lie in the same geological province. Generalisation to other regions, seasons or sensors is untested.
+2. **Map-derived labels.** Boundaries carry the source map's imprecision, and units are stratigraphic/tectonic, not purely spectral. Labels follow the map, not the visible surface, so thin cover over bedrock may be labelled either way.
+3. **Spatial autocorrelation.** 2.56 km buffers prevent shared or touching chips but cannot remove correlation, because units extend much further.
+4. **Different class mixes.** The fixed test region has more Hajar (27% vs 15%) and less Hawasina (5.5% vs 15%) than train, so report per-class IoU.
+5. **Listwaenite** comes from a single outcrop (0.03% of pixels). Its scores are indicative only.
 
-## Files
-- `sanity_check.py` → `sanity_report.txt`: shapes, CRS, overlap agreement, class counts and percentages, band statistics.
-- `build_labels.py`: rebuilds the masks from the source map.
-- `make_splits.py` → `dataset/`: the fixed split. `--dry-run` shows the layout without writing chips.
-- `make_cv_folds.py` → `dataset_cv/`: the cross-validation folds. Writes `chip_index.csv`, `fold_stats.csv` and `cv_layout.png`.
-- `evaluate.py`: metrics.
-- `benchmark/`: `common.py`, `train.py`, `predict.py`, `rf_baseline.py`, `summarize.py`, `run_benchmark.sh`, `configs/`.
-- `notebooks/colab_benchmark.ipynb` and `make_colab_bundle.py`: running on Colab.
-- `class_map.json`: class IDs, names and source map units. `requirements.txt`: library versions used.
-- Everything is deterministic (fixed seeds). Re-running the scripts reproduces the same chips.
+## FAQ
+**Which number do I report?**
+Strict mIoU on the fixed test set (≥ 3 seeds) and CV mean ± std, both from `evaluate.py`. Add per-class IoU and the boundary-tolerant score.
+
+**Can I use val for training?**
+Only after model selection is final. Never tune on test.
+
+**Should Listwaenite be in the mIoU?**
+The evaluator averages over the classes present, so it counts in CV folds 2–3 and the probe set but not in the fixed test set. Use `--exclude 2` if you want a like-for-like 5-class average across folds, and say so.
+
+**Why are some pixels 0?**
+They belong to map units outside the six classes, to the sea, or to nothing on the map. Treat 0 as ignore and never predict it.
+
+**Can I add other bands, a DEM or other dates?**
+Yes: the chips are georeferenced, so any co-registered layer can be sampled at the same windows. Report it as a separate setting.
+
+**Are the CV chips the same pixels as the fixed split?**
+Yes. Both are cut from the same tiles, so never mix the two protocols within one experiment.
 
 ## Citation
-If you use OmanGeo, please cite it (see [CITATION.cff](CITATION.cff)):
-```
-A. Ahmad, "OmanGeo: a Sentinel-2 benchmark for geological unit segmentation in the Hajar Mountains, Oman," 2026.
+If you use OmanGeo, please cite (see also [CITATION.cff](CITATION.cff)):
+```bibtex
+@misc{ahmad2026omangeo,
+  author = {Ahmad, Arsalaan},
+  title  = {{OmanGeo}: A {Sentinel-2} Benchmark for Geological Unit Segmentation in the {Hajar} Mountains, {Oman}},
+  year   = {2026},
+  url    = {https://github.com/ArsalaanAhmad/OmanGeo}
+}
 ```
 
 ## Licence and attribution
-- Code: MIT. Data: CC BY 4.0.
-- Attribution: "Labels derived from geological map data provided by the Ministry of Agriculture, Fisheries Wealth and Water Resources, Oman. Contains modified Copernicus Sentinel data 2025."
+- **Code**: MIT ([LICENSE](LICENSE)).
+- **Data**: CC BY 4.0 ([DATA_LICENSE.md](DATA_LICENSE.md)). When you use or redistribute it, credit:
+  > Labels derived from geological map data provided by the Ministry of Agriculture, Fisheries Wealth and Water Resources, Oman. Contains modified Copernicus Sentinel data 2025.
+
+**Acknowledgements**: Copernicus / ESA for Sentinel-2 imagery; the Ministry of Agriculture, Fisheries Wealth and Water Resources, Oman, for the geological map; the UN Geoportal for hosting it.
+
+Questions and issues: please open a [GitHub issue](https://github.com/ArsalaanAhmad/OmanGeo/issues).
