@@ -3,6 +3,8 @@ message: "If you use OmanGeo, please cite it as below."
 title: "OmanGeo: a Sentinel-2 benchmark for geological unit segmentation in the Hajar Mountains, Oman"
 type: dataset
 version: 1.0.0
+doi: 10.57967/hf/12717
+url: "https://huggingface.co/datasets/ArsalaanAhmad/OmanGeo"
 authors:
   - family-names: Ahmad
     given-names: Arsalaan

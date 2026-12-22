@@ -5,6 +5,7 @@ A Sentinel-2 benchmark for geological unit segmentation in the Hajar Mountains, 
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey.svg)](DATA_LICENSE.md)
 [![Hugging Face](https://img.shields.io/badge/data-Hugging%20Face-yellow.svg)](https://huggingface.co/datasets/ArsalaanAhmad/OmanGeo)
+[![DOI](https://img.shields.io/badge/DOI-10.57967%2Fhf%2F12717-blue.svg)](https://doi.org/10.57967/hf/12717)
 
 Oman's Hajar Mountains contain the Samail ophiolite, widely regarded as the largest and best-exposed section of oceanic crust and upper mantle on land anywhere in the world. Here, rocks that formed beneath an ocean floor were thrust onto the Arabian continent. Because the climate is arid and almost nothing grows on the slopes, they lie bare at the surface, alongside the limestones, deep-sea sediments and ancient basement around them. Few places on Earth show this much geology this clearly from orbit.
 
@@ -148,7 +149,9 @@ Band details, label provenance, per-split and per-fold class statistics, per-cla
   author = {Ahmad, Arsalaan},
   title  = {{OmanGeo}: A {Sentinel-2} Benchmark for Geological Unit Segmentation in the {Hajar} Mountains, {Oman}},
   year   = {2026},
-  url    = {https://github.com/ArsalaanAhmad/OmanGeo}
+  publisher = {Hugging Face},
+  doi    = {10.57967/hf/12717},
+  url    = {https://huggingface.co/datasets/ArsalaanAhmad/OmanGeo}
 }
 ```
 
