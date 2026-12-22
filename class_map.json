@@ -1,0 +1,49 @@
+{
+  "ignore_index": 0,
+  "nodata_note": "Mask value 0 = nodata / unlabeled. Use as ignore_index in loss and metrics.",
+  "classes": {
+    "1": {
+      "name": "Ophiolite",
+      "full_name": "Ophiolite (Samail Ophiolite)",
+      "description": "Obducted oceanic crust & mantle peridotite (dark, ultramafic)",
+      "source_unit": "Ophiolite"
+    },
+    "2": {
+      "name": "Listwaenite",
+      "full_name": "Listwaenite",
+      "description": "Carbonated mantle peridotite (rare; carbon-mineralization target)",
+      "source_unit": "Listwaenite"
+    },
+    "3": {
+      "name": "Hajar",
+      "full_name": "Hajar Supergroup",
+      "description": "Platform carbonates / limestone forming the mountain core",
+      "source_unit": "Hajar Super Group"
+    },
+    "4": {
+      "name": "Hawasina",
+      "full_name": "Hawasina (Hawasinah)",
+      "description": "Deep-marine sedimentary & volcanic nappes beneath the ophiolite",
+      "source_unit": "Hawasinah"
+    },
+    "5": {
+      "name": "Huqf",
+      "full_name": "Huqf Supergroup",
+      "description": "Proterozoic-Cambrian basement sedimentary/volcanic rocks",
+      "source_unit": "Huqf"
+    },
+    "6": {
+      "name": "Alluvium",
+      "full_name": "Alluvium",
+      "description": "Quaternary wadi gravel, sand, and basin deposits",
+      "source_unit": "Alluvium"
+    }
+  },
+  "source": {
+    "layer": "UN Geoportal 'Geology_Oman' (data: Ministry of Agriculture, Fisheries Wealth and Water Resources, Oman)",
+    "item_url": "https://geoportal.un.org/arcgis/home/item.html?id=5ea4cd010fca49f0b5a68c828eba7597",
+    "feature_service": "https://pro-ags2.dfs.un.org/arcgis/rest/services/Hosted/Geology_Oman/FeatureServer/0",
+    "field": "geology",
+    "note": "source_unit = exact value of the 'geology' field; all other units -> ignore_index"
+  }
+}

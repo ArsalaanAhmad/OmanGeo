@@ -1,0 +1,19 @@
+# data (hosted on Hugging Face, not in git)
+*.tif
+*.tif.aux.xml
+*.jp2
+*.zip
+dataset/
+dataset_cv/
+colab_bundle/
+# training outputs
+runs/
+*.pt
+*.joblib
+# python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# internal notes
+results/phaseA_60ep_pilot.md

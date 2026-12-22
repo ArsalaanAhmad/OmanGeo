@@ -1,0 +1,14 @@
+# U-Net with ResNet-34 encoder (ImageNet weights; first conv adapted to 6 bands by smp)
+arch: unet
+encoder: resnet34
+encoder_weights: imagenet
+epochs: 60
+batch_size: 8
+lr: 0.0003
+weight_decay: 0.0001
+warmup_steps: 200
+loss: ce_dice          # ce | ce_dice
+sampler: balanced      # uniform | balanced (oversample chips with rare classes)
+augment: true          # random 90-degree rotations + flips
+amp: true
+num_workers: 2

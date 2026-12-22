@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use OmanGeo, please cite it as below."
+title: "OmanGeo: a Sentinel-2 benchmark for geological unit segmentation in the Hajar Mountains, Oman"
+type: dataset
+version: 1.0.0
+authors:
+  - family-names: Ahmad
+    given-names: Arsalaan
+    affiliation: Independent Researcher
+license: CC-BY-4.0
+repository-code: "https://github.com/ArsalaanAhmad/OmanGeo"
+keywords:
+  - semantic segmentation
+  - geological mapping
+  - lithology
+  - Sentinel-2
+  - remote sensing
+  - Oman
+  - Hajar Mountains
+  - Samail ophiolite
+  - benchmark dataset
+abstract: >-
+  OmanGeo is a semantic segmentation dataset of six geological units
+  (Ophiolite, Listwaenite, Hajar Supergroup, Hawasina, Huqf Supergroup,
+  Alluvium) in the Hajar Mountains of northern Oman. It uses two Sentinel-2 L2A
+  tiles (T40QEL, T40QFL; 6 bands at 10 m) with labels rasterised from the Oman
+  national geological map. It provides a leakage-controlled fixed split, spatial
+  5-fold cross-validation, evaluation code, and baselines (Random Forest, U-Net,
+  DeepLabV3+, SegFormer).

@@ -1,0 +1,140 @@
+=== Tile QEL ===
+  Image (bands, H, W): 6, 10980, 10980 | dtype: uint16 | nodata: None
+  Mask  (bands, H, W): 1, 10980, 10980 | dtype: float32 | nodata: 0.0
+  Same shape? True | Same CRS? True | Same transform? True
+  CRS: EPSG:32640 | res: (10.0, 10.0) | bounds: (499980, 2490240, 609780, 2600040)
+  Mask tags: {'AREA_OR_POINT': 'Area'} | band 1 tags: {'STATISTICS_APPROXIMATE': 'YES', 'STATISTICS_MAXIMUM': '6', 'STATISTICS_MEAN': '3.9631265522077', 'STATISTICS_MINIMUM': '1', 'STATISTICS_STDDEV': '1.9278976788267', 'STATISTICS_VALID_PERCENT': '98.7'} | descriptions: (None,)
+  Image descriptions: (None, None, None, None, None, None)
+
+=== Tile QFL ===
+  Image (bands, H, W): 6, 10980, 10980 | dtype: uint16 | nodata: None
+  Mask  (bands, H, W): 1, 10980, 10980 | dtype: float32 | nodata: 0.0
+  Same shape? True | Same CRS? True | Same transform? True
+  CRS: EPSG:32640 | res: (10.0, 10.0) | bounds: (600000, 2490240, 709800, 2600040)
+  Mask tags: {'AREA_OR_POINT': 'Area'} | band 1 tags: {'STATISTICS_APPROXIMATE': 'YES', 'STATISTICS_MAXIMUM': '6', 'STATISTICS_MEAN': '3.4233767305427', 'STATISTICS_MINIMUM': '1', 'STATISTICS_STDDEV': '2.1473507932036', 'STATISTICS_VALID_PERCENT': '87.46'} | descriptions: (None,)
+  Image descriptions: (None, None, None, None, None, None)
+
+=== Overlap === QEL right / QFL left overlap: 978 columns (9.78 km) | same row grid: True
+  Mask pixels differing in overlap: 2,265 of 10,738,440 | agreement where both labeled: 100.000%
+  -> the overlap strip must be counted once and never split across train/test.
+
+=== Class distribution: QEL (percent of valid pixels) ===
+  [full]
+    nodata:     504,795 px ( 0.42% of window) | valid: 120,055,605 px
+    1 Ophiolite     26,179,123 px   21.81%
+    2 Listwaenite        3,580 px    0.00%
+    3 Hajar         22,804,693 px   19.00%
+    4 Hawasina      19,743,689 px   16.45%
+    5 Huqf           5,551,766 px    4.62%
+    6 Alluvium      45,772,754 px   38.13%
+  [top half]
+    nodata:     128,405 px ( 0.21% of window) | valid: 60,151,795 px
+    1 Ophiolite     17,496,945 px   29.09%
+    2 Listwaenite        3,580 px    0.01%
+    3 Hajar         22,073,088 px   36.70%
+    4 Hawasina       5,791,740 px    9.63%
+    5 Huqf           5,551,766 px    9.23%
+    6 Alluvium       9,234,676 px   15.35%
+  [bottom half]
+    nodata:     376,390 px ( 0.62% of window) | valid: 59,903,810 px
+    1 Ophiolite      8,682,178 px   14.49%
+    2 Listwaenite            0 px    0.00%
+    3 Hajar            731,605 px    1.22%
+    4 Hawasina      13,951,949 px   23.29%
+    5 Huqf                   0 px    0.00%
+    6 Alluvium      36,538,078 px   60.99%
+  [left half]
+    nodata:     150,289 px ( 0.25% of window) | valid: 60,129,911 px
+    1 Ophiolite     10,416,775 px   17.32%
+    2 Listwaenite            0 px    0.00%
+    3 Hajar         10,963,078 px   18.23%
+    4 Hawasina      13,494,133 px   22.44%
+    5 Huqf           3,010,322 px    5.01%
+    6 Alluvium      22,245,603 px   37.00%
+  [right half]
+    nodata:     354,506 px ( 0.59% of window) | valid: 59,925,694 px
+    1 Ophiolite     15,762,348 px   26.30%
+    2 Listwaenite        3,580 px    0.01%
+    3 Hajar         11,841,615 px   19.76%
+    4 Hawasina       6,249,556 px   10.43%
+    5 Huqf           2,541,444 px    4.24%
+    6 Alluvium      23,527,151 px   39.26%
+  [overlap strip]
+    nodata:       1,666 px ( 0.02% of window) | valid: 10,736,774 px
+    1 Ophiolite      5,195,646 px   48.39%
+    2 Listwaenite        3,580 px    0.03%
+    3 Hajar            860,693 px    8.02%
+    4 Hawasina         591,901 px    5.51%
+    5 Huqf              33,188 px    0.31%
+    6 Alluvium       4,051,766 px   37.74%
+
+=== Class distribution: QFL (percent of valid pixels) ===
+  [full]
+    nodata:  14,298,744 px (11.86% of window) | valid: 106,261,656 px
+    1 Ophiolite     40,372,284 px   37.99%
+    2 Listwaenite       61,563 px    0.06%
+    3 Hajar         16,724,678 px   15.74%
+    4 Hawasina       6,707,889 px    6.31%
+    5 Huqf           8,289,744 px    7.80%
+    6 Alluvium      34,105,498 px   32.10%
+  [top half]
+    nodata:  10,139,319 px (16.82% of window) | valid: 50,140,881 px
+    1 Ophiolite     15,737,983 px   31.39%
+    2 Listwaenite       61,563 px    0.12%
+    3 Hajar         15,738,346 px   31.39%
+    4 Hawasina       1,369,756 px    2.73%
+    5 Huqf           8,289,744 px   16.53%
+    6 Alluvium       8,943,489 px   17.84%
+  [bottom half]
+    nodata:   4,159,425 px ( 6.90% of window) | valid: 56,120,775 px
+    1 Ophiolite     24,634,301 px   43.90%
+    2 Listwaenite            0 px    0.00%
+    3 Hajar            986,332 px    1.76%
+    4 Hawasina       5,338,133 px    9.51%
+    5 Huqf                   0 px    0.00%
+    6 Alluvium      25,162,009 px   44.84%
+  [left half]
+    nodata:     280,681 px ( 0.47% of window) | valid: 59,999,519 px
+    1 Ophiolite     28,982,036 px   48.30%
+    2 Listwaenite       61,563 px    0.10%
+    3 Hajar          4,454,553 px    7.42%
+    4 Hawasina       4,267,810 px    7.11%
+    5 Huqf           4,036,632 px    6.73%
+    6 Alluvium      18,196,925 px   30.33%
+  [right half]
+    nodata:  14,018,063 px (23.25% of window) | valid: 46,262,137 px
+    1 Ophiolite     11,390,248 px   24.62%
+    2 Listwaenite            0 px    0.00%
+    3 Hajar         12,270,125 px   26.52%
+    4 Hawasina       2,440,079 px    5.27%
+    5 Huqf           4,253,112 px    9.19%
+    6 Alluvium      15,908,573 px   34.39%
+  [overlap strip]
+    nodata:       2,291 px ( 0.02% of window) | valid: 10,736,149 px
+    1 Ophiolite      5,194,610 px   48.38%
+    2 Listwaenite        3,580 px    0.03%
+    3 Hajar            860,693 px    8.02%
+    4 Hawasina         592,357 px    5.52%
+    5 Huqf              33,188 px    0.31%
+    6 Alluvium       4,051,721 px   37.74%
+
+=== Image bands: QEL ===
+  band 1: min 0  max 18512  mean 2365.0  std 436.1
+  band 2: min 0  max 20320  mean 2834.9  std 529.9
+  band 3: min 854  max 20544  mean 3298.5  std 657.1
+  band 4: min 1036  max 20064  mean 3623.6  std 751.0
+  band 5: min 1392  max 13263  mean 4207.4  std 967.8
+  band 6: min 1306  max 16042  mean 3701.8  std 846.8
+  pixels with all bands == 0: 0
+  under mask nodata: 504,795 px, of which all-zero image: 0.0% (rest = real imagery, just unlabeled)
+
+=== Image bands: QFL ===
+  band 1: min 0  max 27296  mean 2181.8  std 434.7
+  band 2: min 0  max 25408  mean 2624.4  std 556.6
+  band 3: min 1190  max 18288  mean 3044.4  std 701.9
+  band 4: min 1295  max 20416  mean 3273.3  std 796.7
+  band 5: min 1551  max 12691  mean 3834.4  std 1025.1
+  band 6: min 1448  max 12734  mean 3324.4  std 870.9
+  pixels with all bands == 0: 0
+  under mask nodata: 14,298,744 px, of which all-zero image: 0.0% (rest = real imagery, just unlabeled)
+
