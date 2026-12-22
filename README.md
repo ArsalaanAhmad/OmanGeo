@@ -43,7 +43,7 @@ The data is hosted on Hugging Face: **[huggingface.co/datasets/ArsalaanAhmad/Oma
 git clone https://github.com/ArsalaanAhmad/OmanGeo.git
 cd OmanGeo
 pip install -U huggingface_hub
-huggingface-cli download ArsalaanAhmad/OmanGeo --repo-type dataset --local-dir .
+hf download ArsalaanAhmad/OmanGeo --repo-type dataset --local-dir .
 ```
 Downloading into the repository root puts every file where the scripts expect it. Fetch only what you need with `--include`, for example `--include "dataset/*"` for the fixed split only (~1.7 GB).
 
@@ -51,8 +51,8 @@ Downloading into the repository root puts every file where the scripts expect it
 |---|---|---|
 | `dataset/` | Fixed split: `train/ val/ test/ probe/`, each with `images/` and `masks/`; `chip_index.csv`, `norm_stats.json`, `split_layout.json`, `split_stats.csv` | ~1.7 GB |
 | `dataset_cv/` | CV chips: `images/`, `masks/`; `chip_index.csv` (fold of each chip), `fold_stats.csv`, `cv_layout.json` | ~1.6 GB |
-| `QEL_HighRes_Image.tif`, `QFL_HighRes_Image.tif` | Full tiles, 6 bands, uint16 | ~1.4 GB each |
-| `QEL_HighRes_Mask.tif`, `QFL_HighRes_Mask.tif` | Full-tile labels, uint8 | a few MB each |
+| `QEL_HighRes_Image.tif`, `QFL_HighRes_Image.tif` | Full tiles, 6 bands, uint16 | ~0.95 GB each |
+| `QEL_HighRes_Mask.tif`, `QFL_HighRes_Mask.tif` | Full-tile labels, uint8 | ~1 MB each |
 
 Use the chips to benchmark. Use the full tiles if you need different chip sizes or your own splits; `make_splits.py` and `make_cv_folds.py` regenerate the released chips exactly.
 
