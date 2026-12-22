@@ -33,12 +33,12 @@ Why it matters: geological maps underpin mineral exploration, groundwater studie
 | ID | Class | Map unit | Description | Share of labelled px |
 |---|---|---|---|---|
 | 0 | ignore | other units, sea | not scored | — |
-| 1 | Ophiolite | Ophiolite | Samail ophiolite: obducted oceanic crust and mantle peridotite | 28.6% |
+| 1 | Ophiolite | Ophiolite | Samail ophiolite: obducted oceanic crust and mantle peridotite | 28.5% |
 | 2 | Listwaenite | Listwaenite | Carbonated mantle peridotite; one outcrop | 0.03% |
-| 3 | Hajar | Hajar Super Group | Permian–Cretaceous shelf carbonates (limestone, dolomite) | 18.0% |
+| 3 | Hajar | Hajar Super Group | Permian–Cretaceous shelf carbonates (limestone, dolomite) | 17.9% |
 | 4 | Hawasina | Hawasinah | Deep-marine sediments and volcanics, thrust beneath the ophiolite | 12.0% |
 | 5 | Huqf | Huqf | Proterozoic–Cambrian rocks exposed in the mountain cores | 6.4% |
-| 6 | Alluvium | Alluvium | Quaternary wadi gravels, sands and basin fill | 35.0% |
+| 6 | Alluvium | Alluvium | Quaternary wadi gravels, sands and basin fill | 35.2% |
 
 Map units outside these six (Hadhramaut Group, Fars, Aruma and others) and the sea are set to 0 and ignored. They still contain real imagery.
 

@@ -18,3 +18,5 @@ __pycache__/
 # internal notes
 results/phaseA_60ep_pilot.md
 hf_release/
+# paper draft (not public until submission)
+paper/
